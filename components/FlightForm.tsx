@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -18,35 +19,77 @@ import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { CalendarIcon } from "lucide-react";
 import { Calendar } from "./ui/calendar";
 import { cn } from "@/lib/utils";
-import { formatDate } from "date-fns";
+import { format } from "date-fns";
 
-const formSchema = z.object({});
+const formSchema = z.object({
+  originLocationCode: z
+    .string()
+    .min(3, { message: "Origin must be 3 letters" })
+    .max(3, { message: "Origin must be 3 letters" })
+    .regex(/^[A-Z]{3}$/, {
+      message: "(e.g. JFK)",
+    }),
+  destinationLocationCode: z
+    .string()
+    .min(3, { message: "Destination must be 3 letters" })
+    .max(3, { message: "Destination must be 3 letters" })
+    .regex(/^[A-Z]{3}$/, {
+      message: "(e.g. SFO)",
+    }),
+  departureDate: z.date({
+    message: "Please select a departure date",
+  }),
+  adults: z.coerce.number().min(1, {
+    message: "At least 1 passenger is required",
+  }),
+});
 
-const FlightForm = ({ onSubmit, loading }: FlightProps) => {
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {},
+interface FlightProps {
+  originLocationCode: string;
+  destinationLocationCode: string;
+  departureDate: Date;
+  adults: number;
+  onSubmit: (data: z.infer<typeof formSchema>) => void;
+  loading?: boolean;
+}
+// Props interface
+interface FlightFormProps {
+  onSubmit: (data: FlightProps) => void | Promise<void>;
+  loading?: boolean;
+}
+
+const FlightForm: React.FC<FlightFormProps> = ({
+  onSubmit,
+  loading = false,
+}) => {
+  const form = useForm<FlightProps>({
+    resolver: zodResolver(formSchema) as any,
+    defaultValues: {
+      originLocationCode: "",
+      destinationLocationCode: "",
+      departureDate: new Date(),
+      adults: 1,
+    },
   });
 
   return (
-    <div className="relative w-full flex justify-center !text-white">
-      {/* Main Card */}
-      <div className="bg-white/10 backdrop-blur-md border border-white/20 p-6 rounded-xl  w-fit flex gap-4 items-end">
+    <div className="relative w-full flex justify-center !text-white font-sans">
+      <div className="bg-white/10 backdrop-blur-md border border-white/20 p-6 py-10 rounded-xl  w-[304px] lg:w-fit flex gap-4 items-end">
         <Form {...form}>
           <form
+            id="flight-form"
             onSubmit={form.handleSubmit(onSubmit)}
-            className="flex flex-col lg:flex-row gap-4 max-sm:space-y-5"
+            className="flex flex-col lg:flex-row gap-4 max-sm:space-y-5 mx-auto"
           >
-            {/* From */}
             <FormField
               control={form.control}
-              name=""
+              name="originLocationCode"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-white">From</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Dhaka"
+                      placeholder="e.g. SFO"
                       className="w-[200px] py-6"
                       {...field}
                     />
@@ -56,16 +99,15 @@ const FlightForm = ({ onSubmit, loading }: FlightProps) => {
               )}
             />
 
-            {/* To */}
             <FormField
               control={form.control}
-              name=""
+              name="destinationLocationCode"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-white">To</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Where to?"
+                      placeholder="e.g. JFK"
                       className="w-[200px] py-6"
                       {...field}
                     />
@@ -77,7 +119,7 @@ const FlightForm = ({ onSubmit, loading }: FlightProps) => {
 
             <FormField
               control={form.control}
-              name=""
+              name="departureDate"
               render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel>Departure Date</FormLabel>
@@ -92,7 +134,7 @@ const FlightForm = ({ onSubmit, loading }: FlightProps) => {
                           )}
                         >
                           {field.value ? (
-                            formatDate(field.value, "PPP")
+                            format(field.value, "PPP")
                           ) : (
                             <span>Pick a date</span>
                           )}
@@ -121,10 +163,9 @@ const FlightForm = ({ onSubmit, loading }: FlightProps) => {
               )}
             />
 
-            {/* Return */}
             <FormField
               control={form.control}
-              name=""
+              name="adults"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-white">Passengers</FormLabel>
@@ -143,15 +184,23 @@ const FlightForm = ({ onSubmit, loading }: FlightProps) => {
         </Form>
       </div>
 
-      {/* Button positioned below and centered */}
-      <div className="absolute -bottom-6">
-        <Button
-          type="submit"
-          form="flight-form"
-          className="rounded-full px-6 py-2 shadow-lg"
+      <div className="absolute -bottom-9">
+        <button
+          disabled={loading}
+          type={!loading ? "submit" : undefined}
+          form={!loading ? "flight-form" : undefined}
+          className="btn !font-sans"
         >
-          🔍 Explore
-        </Button>
+          <strong>{loading ? "Searching..." : "Explore"}</strong>
+          <div id="container-stars">
+            <div id={loading ? "stars" : ""}></div>
+          </div>
+
+          <div id="glow">
+            <div className="circle"></div>
+            <div className="circle"></div>
+          </div>
+        </button>
       </div>
     </div>
   );
